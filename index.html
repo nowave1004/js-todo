@@ -300,6 +300,56 @@
     .card-foot{padding-left:42px}
   }
   [hidden]{display:none !important}
+  .rep-hint{
+    font-size:12.5px;color:#1e40af;background:#eff6ff;border:1px solid #dbeafe;
+    border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.5;
+  }
+  .rep-sec{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 13px;margin-bottom:11px;
+  }
+  .rep-sec-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line);
+  }
+  .rep-sec-title{margin:0;font-size:13.5px;font-weight:800;color:var(--ink)}
+  .rep-sec-cnt{
+    font-size:11.5px;font-weight:700;color:var(--muted);
+    background:#f3f6fb;padding:2px 8px;border-radius:999px;
+  }
+  .rep-row{
+    display:flex;align-items:flex-start;gap:8px;padding:9px 2px;
+    border-bottom:1px dashed var(--line);
+  }
+  .rep-row:last-child{border-bottom:none;padding-bottom:2px}
+  .rep-main{flex:1;min-width:0;cursor:pointer;background:none;border:none;text-align:left;padding:0;font-family:inherit}
+  .rep-main:hover .rep-title{color:var(--brand)}
+  .rep-title{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35}
+  .rep-note{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .rep-meta{font-size:11px;color:#94a3b8;margin-top:3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .move-btn{
+    flex:0 0 auto;border:1px solid var(--line);background:#f8fafc;color:var(--ink-2);
+    font-size:11.5px;font-weight:700;font-family:inherit;padding:5px 9px;border-radius:8px;
+    cursor:pointer;margin-top:2px;
+  }
+  .move-btn:hover{background:#eff6ff;border-color:#bfdbfe;color:var(--brand)}
+  .sheet-bg{
+    position:fixed;inset:0;background:rgba(15,23,42,.46);
+    display:flex;align-items:flex-end;justify-content:center;z-index:120;
+  }
+  .sheet{
+    background:#fff;border-radius:16px 16px 0 0;padding:16px 15px calc(16px + env(safe-area-inset-bottom));
+    width:100%;max-width:520px;box-shadow:0 -8px 28px rgba(15,23,42,.2);
+  }
+  .sheet h3{margin:0 0 10px;font-size:14.5px;font-weight:800;color:var(--ink)}
+  .sheet-btn{
+    display:block;width:100%;text-align:left;border:1px solid var(--line);background:#f8fafc;
+    color:var(--ink);font-size:13.5px;font-family:inherit;padding:11px 12px;border-radius:10px;
+    margin-bottom:8px;cursor:pointer;font-weight:600;
+  }
+  .sheet-btn:hover{background:#f1f5f9}
+  .sheet-btn.cur{border-color:var(--brand);background:#eff6ff;color:#1d4ed8;font-weight:800}
+  .sheet-btn.close{text-align:center;color:var(--muted);margin-bottom:0;background:#fff}
 </style>
 </head>
 <body>
@@ -393,6 +443,7 @@
           <b>표시할 할 일이 없어요</b>
           필터를 바꾸거나 위에서 새 할 일을 추가해 보세요.
         </div>
+        <div id="reportsRoot" hidden></div>
       </div>
     </section>
 
@@ -599,6 +650,7 @@
   function renderTabs() {
     var c = counts();
     var html = '<button class="tab" role="tab" data-cat="전체"' + (state.filter === "전체" ? ' aria-selected="true"' : '') + '>전체<span class="cnt">' + c.total + "</span></button>";
+    html += '<button class="tab" role="tab" data-cat="보고서 모음"' + (state.filter === "보고서 모음" ? ' aria-selected="true"' : '') + '>📚 보고서 모음<span class="cnt">' + REPORTS.length + "</span></button>";
     CATEGORIES.forEach(function (cat) {
       var n = state.items.filter(function (x) { return x.category === cat; }).length;
       html += '<button class="tab" role="tab" data-cat="' + esc(cat) + '"' + (state.filter === cat ? ' aria-selected="true"' : "") + ">" + esc(cat) + '<span class="cnt">' + n + "</span></button>";
@@ -667,9 +719,125 @@
     return h;
   }
 
+  var REPORT_SECTORS = [
+    { id: "delivery", title: "🛵 배달·수입" },
+    { id: "megahit", title: "🚀 메가히트·시뮬레이터" },
+    { id: "junseong", title: "⚾ 준성 군" },
+    { id: "home", title: "🏠 집·서류" },
+    { id: "money", title: "💰 돈·생활" },
+    { id: "bike", title: "🏍 90바이크" }
+  ];
+  var REPORTS = [
+    { id: "r-del1", cat: "delivery", title: "배달판 기능 정리", note: "배달판 앱 화면·기능 전수 정리", date: "2026-12-13", path: "documents/배달판-기능-정리.md" },
+    { id: "r-del2", cat: "delivery", title: "배달 종합 전략 리포트", note: "190일 실측 기반 1차 리포트", date: "2026-12-13", path: "documents/배달-종합-전략-리포트-2026.md" },
+    { id: "r-del3", cat: "delivery", title: "배달 영업전략 리포트 v2", note: "SWOT·TOWS·KPI 포함 전문가판", date: "2026-12-13", path: "documents/배달-영업전략-리포트-v2-2026.md" },
+    { id: "r-meg1", cat: "megahit", title: "초보 라이더 콘텐츠 후보 49선", note: "메가히트 게시판에 올릴 글 소재 정리", date: "2026-12-15", path: "research/mega-hit-content-candidates.md" },
+    { id: "r-meg2", cat: "megahit", title: "라이더 준비 순서 (배민·쿠팡 커넥트)", note: "교통안전교육·추천코드 입력 시점 검증", date: "2026-12-15", path: "research/rider-prep-sequence.md" },
+    { id: "r-meg3", cat: "megahit", title: "미성년자 노출·추천 링크 법 검증", note: "등급분류·개인정보·추천 보상 고지", date: "2026-12-15", path: "research/minors-exposure-legal-check.md" },
+    { id: "r-meg4", cat: "megahit", title: "시뮬레이터 홍보 체크리스트", note: "쇼츠·카페·QR 스티커 순서", date: "2026-12-14", path: "documents/배달-시뮬레이터-홍보-체크리스트.md" },
+    { id: "r-meg5", cat: "megahit", title: "오픈 역산 일정 (1월 15일)", note: "설계 9일·제작 10일·테스트 7일", date: "2026-12-15", path: "documents/오픈-역산일정.md" },
+    { id: "r-meg6", cat: "megahit", title: "아이디어 뱅크", note: "실전판·커뮤니티·수익화 구상 메모", date: "2026-12-15", path: "documents/아이디어-뱅크.md" },
+    { id: "r-jun1", cat: "junseong", title: "준성 군 야구 회복·튜빙 프로그램", note: "휴식일 스트레칭·튜빙 루틴", date: "2026-12-12", path: "documents/준성-야구-회복·튜빙-프로그램.md" },
+    { id: "r-home1", cat: "home", title: "서류제출 점검 체크리스트", note: "임대차 변경신고 반려 이후 점검 순서", date: "2026-12-09", path: "documents/서류제출-점검체크리스트.md" },
+    { id: "r-mon1", cat: "money", title: "연말 240만 원 주간 목표", note: "12/11~31 18일 고정지출 메우기", date: "2026-12-11", path: "documents/2026-12-연말-240만원-주간목표.md" },
+    { id: "r-mon2", cat: "money", title: "수익화 플랫폼 아이디어 메모", note: "유튜브 두 채널·양산 라이더 플랫폼", date: "2026-12-14", path: "documents/수익화-플랫폼-아이디어-메모-2026-12-14.md" },
+    { id: "r-bike1", cat: "bike", title: "90바이크 쇼룸 관리자 운영안내", note: "상품 등록·수리 접수 운영 방법", date: "2026-12-14", path: "documents/90bike-쇼룸-관리자-운영안내.md" }
+  ];
+
+  function reportSectorOf(rep) {
+    try {
+      var saved = localStorage.getItem("report_cat_" + rep.id);
+      if (saved && REPORT_SECTORS.some(function (s) { return s.id === saved; })) { return saved; }
+    } catch (e) {}
+    return rep.cat;
+  }
+
+  function openReportSheet(rep) {
+    var cur = reportSectorOf(rep);
+    var bg = document.createElement("div");
+    bg.className = "sheet-bg";
+    var sheet = document.createElement("div");
+    sheet.className = "sheet";
+    var h = document.createElement("h3");
+    h.textContent = "어느 섹터로 옮길까요?";
+    sheet.appendChild(h);
+    REPORT_SECTORS.forEach(function (sec) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "sheet-btn" + (sec.id === cur ? " cur" : "");
+      b.textContent = sec.title + (sec.id === cur ? " · 지금 여기" : "");
+      b.addEventListener("click", function () {
+        try { localStorage.setItem("report_cat_" + rep.id, sec.id); } catch (e) {}
+        bg.remove();
+        renderReports();
+        toast("'" + sec.title + "'(으)로 옮겼어요");
+      });
+      sheet.appendChild(b);
+    });
+    var close = document.createElement("button");
+    close.type = "button";
+    close.className = "sheet-btn close";
+    close.textContent = "닫기";
+    close.addEventListener("click", function () { bg.remove(); });
+    sheet.appendChild(close);
+    bg.appendChild(sheet);
+    bg.addEventListener("click", function (e) { if (e.target === bg) { bg.remove(); } });
+    document.body.appendChild(bg);
+  }
+
+  function renderReports() {
+    var root = $("reportsRoot");
+    if (!root) { return; }
+    var html = '<div class="rep-hint">제목을 누르면 똘똘이에게 다시 보여달라고 할 요청 문구가 복사되고, <b>↔</b> 버튼으로 섹터를 바꿀 수 있어요.</div>';
+    REPORT_SECTORS.forEach(function (sec) {
+      var list = REPORTS.filter(function (r) { return reportSectorOf(r) === sec.id; });
+      if (!list.length) { return; }
+      html += '<div class="rep-sec"><div class="rep-sec-head"><h2 class="rep-sec-title">' + esc(sec.title) + '</h2><span class="rep-sec-cnt">' + list.length + '</span></div>';
+      list.forEach(function (r) {
+        html += '<div class="rep-row" data-rid="' + r.id + '">' +
+          '<button type="button" class="rep-main">' +
+            '<div class="rep-title">' + esc(r.title) + '</div>' +
+            '<div class="rep-note">' + esc(r.note) + '</div>' +
+            '<div class="rep-meta">' + esc(r.date) + ' · ' + esc(r.path) + '</div>' +
+          '</button>' +
+          '<button type="button" class="move-btn" title="섹터 옮기기">↔</button>' +
+        '</div>';
+      });
+      html += '</div>';
+    });
+    root.innerHTML = html;
+    root.querySelectorAll(".rep-row").forEach(function (row) {
+      var rid = row.getAttribute("data-rid");
+      var rep = REPORTS.filter(function (x) { return x.id === rid; })[0];
+      if (!rep) { return; }
+      row.querySelector(".rep-main").addEventListener("click", function () {
+        var msg = "보고서 모음에서 '" + rep.title + "'(" + rep.path + ") 다시 보여줘";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(msg).then(function () {
+            toast("요청 문구 복사됨! 똘똘이 채팅에 붙여넣으세요");
+          }).catch(function () {
+            toast(msg);
+          });
+        } else {
+          toast(msg);
+        }
+      });
+      row.querySelector(".move-btn").addEventListener("click", function () {
+        openReportSheet(rep);
+      });
+    });
+  }
+
   function render() {
     renderHeader();
     renderTabs();
+    var isRep = state.filter === "보고서 모음";
+    var reportsRoot = $("reportsRoot");
+    var subrow = document.querySelector(".subrow");
+    if (reportsRoot) { reportsRoot.hidden = !isRep; }
+    if (subrow) { subrow.style.display = isRep ? "none" : "flex"; }
+    $("btnAddToggle").style.display = isRep ? "none" : "";
+    if (isRep) { addForm.hidden = true; listEl.innerHTML = ""; emptyEl.hidden = true; renderReports(); return; }
     var items = visibleItems();
     listEl.innerHTML = items.map(cardHtml).join("");
     emptyEl.hidden = items.length > 0;
