@@ -242,6 +242,10 @@
   .b-카페{background:#fff1dc;color:#b4720c}
   .b-QR{background:#e2f4fd;color:#0a7ea8}
   .b-사업{background:#eceff4;color:#4a5a72}
+  .b-s1{background:#efe9ff;color:#6d4cf0}
+  .b-s2{background:#fff1dc;color:#b4720c}
+  .b-s3{background:#e2f4fd;color:#0a7ea8}
+  .b-s4{background:#e3f7ec;color:#137a4c}
   .card-title{
     margin:0;font-size:14px;font-weight:800;letter-spacing:-.02em;color:var(--ink);
     line-height:1.42;word-break:keep-all;
@@ -356,13 +360,14 @@
 
 <aside class="deck" aria-hidden="true">
   <span class="mark"><i>✓</i> JS To-Do</span>
-  <h2>정석 님의 홍보 실행 보드
-    <small>시뮬레이터를 실제 손님에게 데려가는 9개 항목.<br>체크하면 저장되고, 똘똘이가 대화 중 추가·수정한 내용도 새로고침 한 번이면 바로 보입니다.</small>
+  <h2>정석 님의 1~4단계 실행 로드맵
+    <small>뼈대 → 커뮤니티·법 → 홍보·유입 → 수익화, 13개 항목.<br>정석 님 / 똘똘이 역할을 항목 앞에 표시했습니다. 체크하면 저장되고, 똘똘이가 대화 중 추가·수정한 내용도 새로고침 한 번이면 바로 보입니다.</small>
   </h2>
   <ul>
-    <li><span class="dot" style="background:#7c5cff">1</span><div><b>쇼츠·릴스</b> — 일반 영상 허브 + 관련 동영상 연결</div></li>
-    <li><span class="dot" style="background:#f59e0b">2</span><div><b>카페·당근</b> — 정보 90%, 링크 10%</div></li>
-    <li><span class="dot" style="background:#0ea5e9">3</span><div><b>QR 스티커</b> — 배달통에 붙이는 방수 스티커</div></li>
+    <li><span class="dot" style="background:#7c5cff">1</span><div><b>1단계 뼈대·재료</b> — 사이트명·피드백·현장 재료·V2 설계</div></li>
+    <li><span class="dot" style="background:#f59e0b">2</span><div><b>2단계 커뮤니티·법</b> — 커뮤니티 웹·DB·시드 글·법 문구</div></li>
+    <li><span class="dot" style="background:#0ea5e9">3</span><div><b>3단계 홍보·유입</b> — 영상·링크·QR 스티커·카페 답변</div></li>
+    <li><span class="dot" style="background:#16a34a">4</span><div><b>4단계 수익화</b> — 사업자등록·배너·추천인 연결</div></li>
   </ul>
   <p class="note">🔒 이 보드는 PIN으로 잠겨 있습니다. 공용 PC에서는 사용 후 ‘잠금’을 눌러 주세요.</p>
 </aside>
@@ -460,8 +465,24 @@
   var SUPABASE_URL = "https://sluupjpyaacppgukrkpu.supabase.co";
   var SUPABASE_KEY = "sb_publishable_EVuI8Kmhkp7h9r32se4mgw_QvN_7_hv";
 
-  var CATEGORIES = ["쇼츠·릴스", "카페·당근", "QR 스티커", "사업·기타"];
-  var BADGE_CLASS = { "쇼츠·릴스": "b-쇼츠", "카페·당근": "b-카페", "QR 스티커": "b-QR", "사업·기타": "b-사업" };
+  /* 1~4단계 로드맵 카테고리. 목록에 다른 카테고리가 있으면 자동으로 뒤에 붙습니다. */
+  var STAGE_CATEGORIES = ["1단계 뼈대·재료", "2단계 커뮤니티·법", "3단계 홍보·유입", "4단계 수익화"];
+  var CATEGORIES = STAGE_CATEGORIES.slice();
+  var BADGE_CLASS = {
+    "1단계 뼈대·재료": "b-s1", "2단계 커뮤니티·법": "b-s2",
+    "3단계 홍보·유입": "b-s3", "4단계 수익화": "b-s4",
+    "쇼츠·릴스": "b-쇼츠", "카페·당근": "b-카페", "QR 스티커": "b-QR", "사업·기타": "b-사업"
+  };
+
+  function syncCategories(items) {
+    var list = STAGE_CATEGORIES.slice();
+    (items || []).forEach(function (x) {
+      if (x.category && list.indexOf(x.category) === -1) { list.push(x.category); }
+    });
+    var changed = list.length !== CATEGORIES.length || list.some(function (c, i) { return c !== CATEGORIES[i]; });
+    CATEGORIES = list;
+    if (changed && typeof addCat !== "undefined" && addCat) { rebuildCategoryOptions(); }
+  }
   var PIN_KEY = "js_todo_pin_v1";
 
   var state = {
@@ -536,7 +557,7 @@
   }
 
   function catBadge(cat) {
-    var cls = BADGE_CLASS[cat] || "b-사업";
+    var cls = BADGE_CLASS[cat] || (STAGE_CATEGORIES.indexOf(cat) >= 0 ? "b-s1" : "b-사업");
     return '<span class="badge ' + cls + '">' + esc(cat) + "</span>";
   }
 
@@ -605,6 +626,7 @@
         sort_order: (typeof r.sort_order === "number" ? r.sort_order : 0)
       };
     });
+    syncCategories(arr);
     /* todo_list 순서 유지 + 완료 항목만 안정적으로 하단으로 */
     var open = arr.filter(function (x) { return !x.done; });
     var done = arr.filter(function (x) { return x.done; });
@@ -960,11 +982,18 @@
   });
 
   /* ── 새 할 일 ───────────────────────────────────────── */
-  CATEGORIES.forEach(function (c) {
-    var o = document.createElement("option");
-    o.value = c; o.textContent = c;
-    addCat.appendChild(o);
-  });
+  function rebuildCategoryOptions() {
+    if (!addCat) { return; }
+    var prev = addCat.value;
+    addCat.innerHTML = "";
+    CATEGORIES.forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c; o.textContent = c;
+      addCat.appendChild(o);
+    });
+    if (prev && CATEGORIES.indexOf(prev) >= 0) { addCat.value = prev; }
+  }
+  rebuildCategoryOptions();
 
   $("btnAddToggle").addEventListener("click", function () {
     addForm.hidden = !addForm.hidden;
